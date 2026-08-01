@@ -1,0 +1,66 @@
+deal:
+  name: "Fannie Mae REMIC Trust 2025-21"
+  settlement: "2025-02-28"
+  pay_day: 25
+  day_count_months: 12          # one month's interest per distribution date
+  benchmark: "30-day Average SOFR"
+
+groups:
+  - id: 1
+    collateral_balance: 146244678     # approx UMBS principal (Pool MA5073)
+    pass_through_rate: 0.0600         # interest the trust actually receives
+    wac: 0.06905                      # loan WAC -> drives scheduled principal
+    remaining_term: 334
+    loan_age: 20 
+    tranches:
+      - {id: BA, original_balance: 49911000, kind: fixed,          coupon: 0.055,  delay: true,  exchangeable: true,  principal_type: SEQ,     cusip: 3136BU3H1, final_date: "2051-02"}
+      - {id: BE, original_balance: 6232000,  kind: fixed,          coupon: 0.055,  delay: true,  exchangeable: true,  principal_type: SEQ,     cusip: 3136BU3J7, final_date: "2052-05"}
+      - {id: BV, original_balance: 7620000,  kind: fixed,          coupon: 0.055,  delay: true,  exchangeable: true,  principal_type: "SEQ/AD",cusip: 3136BU3K4, final_date: "2036-02"}
+      - {id: BZ, original_balance: 9359339,  kind: accrual,        coupon: 0.055,  delay: true,  exchangeable: true,  principal_type: SEQ,     cusip: 3136BU3L2, final_date: "2053-07"}
+      - {id: FB, original_balance: 73122339, kind: floater,        spread_bps: 130, cap: 0.065, floor: 0.013, rate_init: 0.0562927, delay: false, principal_type: PT,      cusip: 3136BU3N8, final_date: "2053-07"}
+      - {id: SB, original_balance: 73122339, kind: inverse_floater, fixed_leg: 0.052, cap: 0.052, floor: 0.0,   rate_init: 0.0087073, delay: false, notional_of: FB, notional_pct: 1.0, principal_type: "NTL(PT)", cusip: 3136BU3P3, final_date: "2053-07"}
+    principal_waterfall:
+      - {amount_from: {accrual_of: BZ}, mode: sequential, targets: [BV, BZ]}
+      - {amount_from: remaining, splits: [
+            {pct: 0.50, mode: sequential, targets: [BA, BE, BV, BZ]},
+            {pct: 0.50, mode: sequential, targets: [FB]} ]}
+
+  - id: 2
+    collateral_balance: 186362730     # approx UMBS principal (Pool FS9996)
+    pass_through_rate: 0.0650
+    wac: 0.07454
+    remaining_term: 336
+    loan_age: 15 
+    tranches:
+      - {id: CA, original_balance: 82000000,  kind: fixed,          coupon: 0.050, delay: true,  exchangeable: false, principal_type: "SEQ/AD",cusip: 3136BU3Q1, final_date: "2049-11"}
+      - {id: CZ, original_balance: 11181365,  kind: accrual,        coupon: 0.050, delay: true,  exchangeable: false, principal_type: SEQ,     cusip: 3136BU3W8, final_date: "2054-02"}
+      - {id: FC, original_balance: 93181365,  kind: floater,        spread_bps: 90, cap: 0.080, floor: 0.009, rate_init: 0.0522926, delay: false, principal_type: PT,      cusip: 3136BU3Y4, final_date: "2054-02"}
+      - {id: SC, original_balance: 93181365,  kind: inverse_floater, fixed_leg: 0.071, cap: 0.071, floor: 0.0,  rate_init: 0.0277074, delay: false, notional_of: FC, notional_pct: 1.0, principal_type: "NTL(PT)", cusip: 3136BU3Z1, final_date: "2054-02"}
+    principal_waterfall:
+      - {amount_from: {accrual_of: CZ}, mode: sequential, targets: [CA, CZ]}
+      - {amount_from: remaining, splits: [
+            {pct: 0.50, mode: sequential, targets: [CA, CZ]},
+            {pct: 0.50, mode: sequential, targets: [FC]} ]}
+
+residual: {id: R, group: 1, cusip: 3136BU4A5, final_date: "2054-02"}   # residual interest, balance 0
+
+rcr:                                  # Schedule 1 (metadata; cash follows exchanged REMIC tranches pro-rata)
+  - {id: BC, combines: [BA, BE], original_balance: 56143000, coupon: 0.055, cusip: 3136BU4B3, final_date: "2052-05", tax: combination}
+  - {id: BW, combines: [BV, BZ], original_balance: 16979339, coupon: 0.055, cusip: 3136BU4C1, final_date: "2053-07", tax: combination,
+     note: "BZ Accrual Amount paid as interest on BW; does not reduce BW principal."}
+
+# Demo-only collateral assumptions (swap with a real pool tape in production)
+scenario:
+  sofr: 0.0432927                     # constant demo index
+  cpr_by_group: {1: 1.98, 2: 3.24}    # mirrors the OID prepayment assumptions
+  max_periods: 360
+  psa_speeds: [0.0, 1.0, 2.0, 3.0, 4.0] 
+
+  sofr_levels:                  
+   - 0.0232927                  
+   - 0.0332927
+   - 0.0432927
+   - 0.0520000
+   - 0.0532926
+   - 0.0632926
+   - 0.0710000
